@@ -88,6 +88,12 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .sdi{font-size:14px;margin-top:10px;color:var(--text)}
 .sdi.empty{color:var(--muted)}
 .sub{font-size:15px;margin:14px 0 2px}
+.modes{display:flex;gap:8px;margin-bottom:12px}
+.modes button{flex:1;padding:10px 6px}
+.modes button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){.modes button.on{color:#04201d}}
+.direct input{font-size:26px;font-weight:700;text-align:right;max-width:180px}
+.direct .wbox{justify-content:space-between}
 .logbtn{width:100%;border-color:var(--accent);color:var(--accent-d);font-weight:600}
 #jr .r button{min-height:34px;min-width:34px;padding:2px 8px;margin-left:6px}
 /* total */
@@ -202,7 +208,17 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 
   <!-- ===== РАСЧЁТ ===== -->
   <section class="sect" id="calc">
-    <div class="card" style="margin-bottom:12px">
+    <div class="modes" id="modes">
+      <button data-md="items" class="on">По продуктам</button>
+      <button data-md="direct">Сразу сумма ХЕ</button>
+    </div>
+    <div class="card direct" id="directCard" style="margin-bottom:12px;display:none">
+      <h2>Сумма ХЕ</h2>
+      <div class="wbox"><span class="hint">Введите общее количество ХЕ в приёме пищи</span>
+        <span class="wbox"><input id="dXE" type="text" inputmode="decimal" placeholder="0"><span class="unit">ХЕ</span></span></div>
+      <div class="hint" id="dXEnote" style="margin-top:6px"></div>
+    </div>
+    <div class="card" id="itemsCard" style="margin-bottom:12px">
       <h2>Продукты</h2>
       <div class="hint" id="gxeNote" style="margin:-4px 0 6px"></div>
       <div id="rows"></div>
@@ -260,7 +276,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
       </div>
       <div>
         <label for="tH">Действие инсулина, ч</label>
-        <input id="tH" type="text" inputmode="decimal" placeholder="4" disabled>
+        <input id="tH" type="text" inputmode="decimal" placeholder="3" disabled>
       </div>
     </div>
     <div class="sdi" id="sdiInfo"></div>
@@ -276,7 +292,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
       <b>СДИ</b> — суточная доза инсулина: Апидра (за сутки, все уколы) + Лантус. Лучше брать среднее за несколько обычных дней.<br>
       <b>ФЧИ (фактор чувствительности к инсулину)</b> — на сколько ммоль/л 1 ед. инсулина снижает сахар. Оценка по правилу 100: ФЧИ = 100 ÷ СДИ. У разных людей и в разное время суток (утренняя заря, после нагрузки) он различается — поэтому можно задать его по периодам.<br>
       <b>Коррекция</b> = (текущий сахар − целевой) ÷ ФЧИ. Это не то же самое, что ХФ: ХФ — про еду, ФЧИ — про высокий сахар.<br>
-      <b>Действие инсулина</b> — сколько часов Апидра заметно работает (обычно 3–5, по умолчанию 4). От этого зависит, как быстро «убывает» активный инсулин.<br>
+      <b>Действие инсулина</b> — сколько часов Апидра заметно работает (обычно 3–5, по умолчанию 3). От этого зависит, как быстро «убывает» активный инсулин.<br>
       Все значения подбираются вместе с эндокринологом.
     </div></details>
     <div class="coef-actions">
@@ -533,7 +549,7 @@ function setDB(a){
 
 /* ===== КОЭФФИЦИЕНТЫ ===== */
 /* B,L,D — ХФ; X — г углеводов в 1 ХЕ; T — целевой сахар; A — Апидра/сут; Z — Лантус/сут; fM,fD,fE,fN — ФЧИ вручную по периодам */
-var coef = {B:"",L:"",D:"",X:"10",H:"4",T:"",A:"",Z:"",fM:"",fD:"",fE:"",fN:""};
+var coef = {B:"",L:"",D:"",X:"10",H:"3",T:"",A:"",Z:"",fM:"",fD:"",fE:"",fN:""};
 (function load(){
   try{
     var raw = store.get("xe_coef4");
@@ -572,7 +588,7 @@ function makeEditor(keys, ids, btn, check){
     if(check && !check(M)) return;
     keys.forEach(function(k){
       var t = M[k].value.trim();
-      coef[k] = t==="" ? (k==="X"?"10":k==="H"?"4":"") : fmt(num(t),3);
+      coef[k] = t==="" ? (k==="X"?"10":k==="H"?"3":"") : fmt(num(t),3);
     });
     store.set("xe_coef4", JSON.stringify(coef));
     e.show(); e.set(false); onCoefChange();
@@ -666,7 +682,7 @@ var log = [];
   }catch(e){}
 })();
 function saveLog(){store.set("xe_log", JSON.stringify(log))}
-function dia(){var h=num(coef.H); return h>0?h:4}
+function dia(){var h=num(coef.H); return h>0?h:3}
 function iobOf(e,now){
   var D = dia(), h = (now-e.t)/3600000;
   if(h<0) h = 0;
@@ -878,6 +894,20 @@ document.addEventListener("pointerdown", function(e){
 var meal = "L";
 var totalEl = $("#total");
 var totalXE = 0;
+var mode = "items";
+try{ if(store.get("xe_mode")==="direct") mode = "direct"; }catch(e){}
+function applyMode(){
+  $("#itemsCard").style.display = mode==="items" ? "" : "none";
+  $("#directCard").style.display = mode==="direct" ? "" : "none";
+  [].forEach.call(document.querySelectorAll("#modes button"), function(b){b.classList.toggle("on", b.getAttribute("data-md")===mode)});
+}
+$("#modes").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  mode = b.getAttribute("data-md"); store.set("xe_mode", mode);
+  applyMode(); recalc();
+  if(mode==="direct") $("#dXE").focus();
+});
+$("#dXE").addEventListener("input", recalc);
 function recalc(){
   var sum = 0;
   $("#gxeNote").textContent = gxe()===BASE_G ? "" : "1 ХЕ = "+fmt(gxe(),1)+" г углеводов (в базе — "+BASE_G+" г): количество продукта на 1 ХЕ пересчитано.";
@@ -894,6 +924,12 @@ function recalc(){
     r.xe.innerHTML = fmt(x,1)+" <small>ХЕ</small>"+(ex?'<span class="ex">('+ex+')</span>':"");
   });
   updateVis();
+  if(mode==="direct"){
+    var dv = num($("#dXE").value), dn = $("#dXEnote");
+    sum = (!isNaN(dv) && dv>0) ? dv : 0;
+    var raw = $("#dXE").value.trim();
+    dn.textContent = (raw!=="" && isNaN(dv)) ? "Не удалось прочитать число: введите, например, 4,5." : (dv>30 ? "Больше 30 ХЕ за приём — проверьте значение." : "");
+  }
   totalXE = sum;
   $("#totalVal").textContent = fmt(sum,1);
   var te = exTxt(sum,1);
@@ -1073,7 +1109,7 @@ $("#fileIn").addEventListener("change", function(){
 });
 renderRef();
 
-ED1.show(); ED2.show(); updStates(); setNow(); renderJournal(); recalc();
+applyMode(); ED1.show(); ED2.show(); updStates(); setNow(); renderJournal(); recalc();
 })();
 </script>
 </body>
