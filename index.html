@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Калькулятор ХЕ</title>
+<style>
+:root{
+  --bg:#f1f5f4; --card:#fff; --text:#12211f; --muted:#5b6b68; --line:#d9e2e0;
+  --accent:#0f766e; --accent-d:#0b5a54; --accent-soft:#e0f2f0;
+  --green:#15803d; --green-bg:#dcfce7;
+  --custom:#6d28d9; --custom-bg:#f3eefe; --exact:#b45309;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1514; --card:#172220; --text:#e6efed; --muted:#9bb0ac; --line:#2a3b38;
+    --accent:#2dd4bf; --accent-d:#5eead4; --accent-soft:#12312e;
+    --green:#4ade80; --green-bg:#12301d;
+    --custom:#c4b5fd; --custom-bg:#221a3d; --exact:#fbbf24;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:0 0 env(safe-area-inset-bottom)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;margin:6px 2px 12px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);padding:10px 14px;min-height:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){button.primary{color:#04201d}}
+input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.coef-grid input:disabled{background:transparent;border-color:transparent;font-weight:700;padding-left:0;opacity:1;-webkit-text-fill-color:var(--text)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+
+/* coefficients */
+.coef-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.coef-head h2{margin:0}
+.coef-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px}
+.coef-grid input{padding:8px 6px;min-height:40px}
+.coef-grid label{font-size:12px;min-height:30px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:3px}
+.coef-note{font-size:13px;color:var(--muted);margin-top:10px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-d);margin-left:6px;vertical-align:middle}
+.coef-actions{display:flex;gap:8px;margin-top:12px}
+.coef-actions button{flex:1}
+
+/* rows */
+.row{padding:10px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.rownum{font-size:12px;color:var(--muted);margin-bottom:4px}
+.search{position:relative}
+.search input{padding-right:44px}
+.clear{position:absolute;right:4px;top:3px;width:40px;height:40px;min-height:0;padding:0;border:0;background:transparent;font-size:22px;color:var(--muted);display:none}
+.search.has .clear{display:block}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  max-height:45vh;overflow:auto;display:none}
+.dd.open{display:block}
+.dd div{padding:11px 12px;border-bottom:1px solid var(--line)}
+.dd div:last-child{border-bottom:0}
+.dd div:active{background:var(--accent-soft)}
+.dd small{display:block;color:var(--muted);font-size:12.5px}
+.dd .none{color:var(--muted)}
+.line2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:8px}
+.wbox{display:flex;align-items:center;gap:8px}
+.wbox input{max-width:140px;text-align:right}
+.unit{color:var(--muted);min-width:22px}
+.xe{font-size:20px;font-weight:700;text-align:right;min-width:92px}
+.xe small{font-size:13px;font-weight:400;color:var(--muted)}
+.per{font-size:12.5px;color:var(--muted);margin-top:4px;min-height:16px}
+
+.ex{color:var(--exact);font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+.xe .ex{display:block;text-align:right}
+.total .val .ex{font-size:15px;font-weight:600}
+.res .big .ex{font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabbtn,.pchip{flex:1;text-align:center;padding:10px 6px}
+.tabbtn.on,.pchip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){.tabbtn.on,.pchip.on{color:#04201d}}
+.pchip small{display:block;font-size:11px;font-weight:400;opacity:.8}
+.sdi{font-size:14px;margin-top:10px;color:var(--text)}
+.sdi.empty{color:var(--muted)}
+.sub{font-size:15px;margin:14px 0 2px}
+.logbtn{width:100%;border-color:var(--accent);color:var(--accent-d);font-weight:600}
+#jr .r button{min-height:34px;min-width:34px;padding:2px 8px;margin-left:6px}
+/* total */
+.sect{position:relative}
+.total{position:sticky;bottom:8px;z-index:20;border-radius:16px;padding:12px 16px;
+  display:flex;align-items:baseline;justify-content:space-between;
+  border:2px solid var(--green);background:var(--green-bg);color:var(--green);
+  box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.total .lbl{font-size:15px;font-weight:700;letter-spacing:.04em}
+.total .val{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums}
+.total .val small{font-size:16px;font-weight:600}
+
+/* insulin */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{flex:1;text-align:center;padding:10px 6px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){.chip.on{color:#04201d}}
+.res{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.res .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.res .r b{font-variant-numeric:tabular-nums}
+.res .big{font-size:20px;border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.res .big b{color:var(--accent-d);font-size:26px}
+.warn{background:#ffedd5;color:#c2570c;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px}
+@media (prefers-color-scheme: dark){.warn{background:#3a2210;color:#fb923c}}
+.disc{font-size:12.5px;color:var(--muted);margin-top:10px}
+.empty{color:var(--muted);font-size:14.5px}
+
+/* reference */
+details{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card);overflow:hidden}
+summary{padding:13px 14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";color:var(--muted)}
+details[open] summary::after{content:"▴"}
+details[open] summary{border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:12.5px;color:var(--muted);font-weight:600}
+td:nth-child(2){white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:12.5px}
+.refnote{font-size:13px;color:var(--muted);margin:0 2px 10px}
+
+/* progressive rows / custom row */
+.row.hidden{display:none}
+.row.custom{background:var(--custom-bg);border:1px solid var(--custom);border-radius:14px;padding:10px 12px;margin-top:10px}
+.row.custom .rownum{color:var(--custom);font-weight:600}
+.tag{font-weight:400;font-size:11.5px;border:1px solid var(--custom);border-radius:99px;padding:1px 7px;margin-left:6px}
+.line3{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.row.custom .line2{margin-top:8px;align-items:center}
+.row.custom .xe{color:var(--custom)}
+/* database editing */
+.refhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 4px}
+.refhead h2{margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tools button{flex:1 1 40%}
+td.act{white-space:nowrap;text-align:right;width:1%}
+td.act button{min-height:40px;min-width:40px;padding:4px 8px}
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.ovl.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet .f{margin-bottom:10px}
+.sheet .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+.sheet .btns{display:flex;gap:8px;margin-top:6px}
+.sheet .btns button{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍞 Калькулятор ХЕ</h1>
+
+  <div class="tabs" id="tabs">
+    <button class="tabbtn on" data-t="food">🍞 Еда</button>
+    <button class="tabbtn" data-t="corr">💉 Коррекция</button>
+  </div>
+
+<div id="tabFood">
+  <!-- ===== КОЭФФИЦИЕНТЫ (ЕДА) ===== -->
+  <section class="card" id="coefCard">
+    <div class="coef-head">
+      <h2>Коэффициенты на еду <span class="badge" id="coefState"></span></h2>
+    </div>
+    <div class="coef-grid">
+      <div>
+        <label for="ukB">ХФ · завтрак (ЕД/ХЕ)</label>
+        <input id="ukB" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="ukL">ХФ · обед (ЕД/ХЕ)</label>
+        <input id="ukL" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="ukD">ХФ · ужин (ЕД/ХЕ)</label>
+        <input id="ukD" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="gxe">Г углеводов в 1 ХЕ</label>
+        <input id="gxe" type="text" inputmode="decimal" placeholder="10" disabled>
+      </div>
+    </div>
+    <details class="coef-note" style="border:0;background:none"><summary style="padding:8px 0;min-height:0;font-weight:400;color:var(--accent-d)">Что это за коэффициенты?</summary><div style="padding-top:6px">
+      <b>ХФ (хлебный фактор)</b> — сколько единиц инсулина нужно на 1 ХЕ (например, 1,2 ЕД/ХЕ). Может отличаться на завтрак, обед и ужин. Это про усвоение еды.<br>
+      Коррекция высокого сахара считается отдельно — на вкладке «Коррекция».<br>
+      Подбираются вместе с лечащим эндокринологом.
+    </div></details>
+    <div class="coef-actions">
+      <button id="btnEdit" class="primary">Изменить</button>
+      <button id="btnCancel" style="display:none">Отмена</button>
+      <button id="btnSave" class="primary" style="display:none">Сохранить</button>
+    </div>
+  </section>
+
+  <!-- ===== РАСЧЁТ ===== -->
+  <section class="sect" id="calc">
+    <div class="card" style="margin-bottom:12px">
+      <h2>Продукты</h2>
+      <div class="hint" id="gxeNote" style="margin:-4px 0 6px"></div>
+      <div id="rows"></div>
+    </div>
+
+    <div class="total" id="total">
+      <span class="lbl">ИТОГО</span>
+      <span class="val"><span id="totalVal">0</span> <small>ХЕ</small> <span class="ex" id="totalEx"></span></span>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Доза инсулина на еду</h2>
+      <div class="chips" id="meals">
+        <button class="chip" data-m="B">Завтрак</button>
+        <button class="chip on" data-m="L">Обед</button>
+        <button class="chip" data-m="D">Ужин</button>
+      </div>
+      <label for="cur">Текущий сахар, ммоль/л (необязательно — для проверки безопасности)</label>
+      <input id="cur" type="text" inputmode="decimal" placeholder="например, 8,5">
+      <div id="insOut"></div>
+      <div class="disc">Расчёт справочный и не заменяет рекомендаций врача. Доза на еду не уменьшается на активный инсулин (он учитывается при коррекции); расчёт не учитывает физическую нагрузку и другие факторы. Сахар проверяйте глюкометром; при сомнениях — консультация эндокринолога.</div>
+    </div>
+  </section>
+
+  <!-- ===== СПРАВОЧНИК / БАЗА ===== -->
+  <div class="refhead"><h2>База продуктов (таблица ХЕ)</h2><button id="btnDb">Править</button></div>
+  <p class="refnote">Количество продукта, соответствующее 1 ХЕ. Калькулятор берёт данные отсюда: изменения и новые продукты сразу появляются в поиске. Значения пересчитываются по полю «Г углеводов в 1 ХЕ» (в базе хранятся для 1 ХЕ = 10 г). Исходные данные — azbyka.ru.</p>
+  <div class="tools" id="dbTools" style="display:none">
+    <button id="btnAdd" class="primary">＋ Добавить продукт</button>
+    <button id="btnExp">Сохранить копию</button>
+    <button id="btnImp">Загрузить копию</button>
+    <button id="btnRst">Сбросить к исходной</button>
+  </div>
+  <div id="ref"></div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</div><!-- /tabFood -->
+
+<div id="tabCorr" style="display:none">
+  <section class="card">
+    <div class="coef-head">
+      <h2>Данные для коррекции <span class="badge" id="coefState2"></span></h2>
+    </div>
+    <div class="coef-grid">
+      <div>
+        <label for="tA">Апидра, ед/сутки</label>
+        <input id="tA" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="tZ">Лантус (на ночь), ед/сутки</label>
+        <input id="tZ" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="target">Целевой сахар, ммоль/л</label>
+        <input id="target" type="text" inputmode="decimal" placeholder="—" disabled>
+      </div>
+      <div>
+        <label for="tH">Действие инсулина, ч</label>
+        <input id="tH" type="text" inputmode="decimal" placeholder="4" disabled>
+      </div>
+    </div>
+    <div class="sdi" id="sdiInfo"></div>
+    <h3 class="sub">ФЧИ по периодам суток</h3>
+    <div class="hint" style="margin-bottom:8px">ммоль/л на 1 ед. Пустое поле — берётся 100 ÷ СДИ (значение в сером). Впишите своё, если для периода нужно другое.</div>
+    <div class="coef-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div><label for="pfM">Утро</label><input id="pfM" type="text" inputmode="decimal" placeholder="—" disabled></div>
+      <div><label for="pfD">День</label><input id="pfD" type="text" inputmode="decimal" placeholder="—" disabled></div>
+      <div><label for="pfE">Вечер</label><input id="pfE" type="text" inputmode="decimal" placeholder="—" disabled></div>
+      <div><label for="pfN">Ночь</label><input id="pfN" type="text" inputmode="decimal" placeholder="—" disabled></div>
+    </div>
+    <details class="coef-note" style="border:0;background:none"><summary style="padding:8px 0;min-height:0;font-weight:400;color:var(--accent-d)">Что это такое?</summary><div style="padding-top:6px">
+      <b>СДИ</b> — суточная доза инсулина: Апидра (за сутки, все уколы) + Лантус. Лучше брать среднее за несколько обычных дней.<br>
+      <b>ФЧИ (фактор чувствительности к инсулину)</b> — на сколько ммоль/л 1 ед. инсулина снижает сахар. Оценка по правилу 100: ФЧИ = 100 ÷ СДИ. У разных людей и в разное время суток (утренняя заря, после нагрузки) он различается — поэтому можно задать его по периодам.<br>
+      <b>Коррекция</b> = (текущий сахар − целевой) ÷ ФЧИ. Это не то же самое, что ХФ: ХФ — про еду, ФЧИ — про высокий сахар.<br>
+      <b>Действие инсулина</b> — сколько часов Апидра заметно работает (обычно 3–5, по умолчанию 4). От этого зависит, как быстро «убывает» активный инсулин.<br>
+      Все значения подбираются вместе с эндокринологом.
+    </div></details>
+    <div class="coef-actions">
+      <button id="btnEdit2" class="primary">Изменить</button>
+      <button id="btnCancel2" style="display:none">Отмена</button>
+      <button id="btnSave2" class="primary" style="display:none">Сохранить</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Коррекция высокого сахара</h2>
+    <div class="chips" id="pchips">
+      <button class="pchip" data-p="M">Утро<small>5–11</small></button>
+      <button class="pchip" data-p="D">День<small>11–17</small></button>
+      <button class="pchip" data-p="E">Вечер<small>17–23</small></button>
+      <button class="pchip" data-p="N">Ночь<small>23–5</small></button>
+    </div>
+    <label for="cur2">Текущий сахар, ммоль/л</label>
+    <input id="cur2" type="text" inputmode="decimal" placeholder="например, 12,4">
+    <div id="corrOut"></div>
+    <div class="disc">Расчёт справочный и не заменяет рекомендаций врача. Активный инсулин учитывается только по журналу уколов ниже: если укол не записан, калькулятор о нём не знает. Расчёт не учитывает нагрузку, болезнь и другие факторы. Период выбран по текущему времени — при необходимости переключите.</div>
+  </section>
+
+  <section class="card">
+    <h2>Журнал уколов <span class="badge" id="iobBadge"></span></h2>
+    <div class="hint" style="margin-bottom:8px">Записывайте уколы короткого инсулина (Апидра) — и на еду, и на коррекцию. Калькулятор вычтет из коррекции то, что ещё действует. Лантус не вносите.</div>
+    <div class="line3">
+      <div><label for="dU">Доза, ед.</label><input id="dU" type="text" inputmode="decimal" placeholder="0"></div>
+      <div><label for="dT">Время укола</label><input id="dT" type="time"></div>
+    </div>
+    <div class="coef-actions"><button id="btnDose" class="primary">Добавить укол</button></div>
+    <div id="jr"></div>
+    <div class="hint" style="margin-top:8px">Показаны уколы за последние часы действия инсулина. Убывание принято равномерным (линейным) за время действия — это упрощение, которое слегка перестраховывается.</div>
+  </section>
+</div>
+
+<div class="ovl" id="ovl"><div class="sheet">
+  <h2 id="fTitle">Продукт</h2>
+  <div class="f"><label for="fCat">Категория</label><input id="fCat" list="catList" placeholder="например, Фрукты" autocomplete="off"><datalist id="catList"></datalist></div>
+  <div class="f"><label for="fName">Название</label><input id="fName" placeholder="например, Яблоко большое" autocomplete="off"></div>
+  <div class="two">
+    <div class="f"><label for="fG">Сколько на 1 ХЕ (= 10 г углеводов)</label><input id="fG" inputmode="decimal" placeholder="напр. 90"></div>
+    <div class="f"><label for="fU">Единица</label><select id="fU"><option>г</option><option>мл</option></select></div>
+  </div>
+  <div class="f"><label for="fC">…или углеводов на 100 г (посчитаю сам)</label><input id="fC" inputmode="decimal" placeholder="напр. 11"><div class="hint" id="fHint"></div></div>
+  <div class="f"><label for="fNote">Пояснение (необязательно)</label><input id="fNote" placeholder="например, 1 штука" autocomplete="off"></div>
+  <div class="btns"><button id="fCancel">Отмена</button><button id="fSave" class="primary">Сохранить</button></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== ДАННЫЕ: [категория, название, г/мл на 1 ХЕ, ед., пояснение] ===== */
+var D = [
+// Хлеб и выпечка
+["Хлеб и выпечка","Хлеб белый / серый",20,"г","1 кусок толщиной 1 см"],
+["Хлеб и выпечка","Хлеб чёрный",25,"г","1 кусок толщиной 1 см"],
+["Хлеб и выпечка","Хлеб ржаной",30,"г","1 кусок толщиной 1,3 см"],
+["Хлеб и выпечка","Хлеб бородинский",15,"г","1 кусок толщиной 0,6 см"],
+["Хлеб и выпечка","Сухари",15,"г","горсть"],
+["Хлеб и выпечка","Сухое печенье (крекер)",15,"г","5 штук"],
+["Хлеб и выпечка","Хлебцы",20,"г","2 штуки"],
+["Хлеб и выпечка","Сушки несладкие",20,"г","2 штуки"],
+["Хлеб и выпечка","Лаваш",20,"г",""],
+["Хлеб и выпечка","Соломка солёная",15,"г","15 штук"],
+["Хлеб и выпечка","Сухари панировочные",15,"г","1 ст. ложка"],
+["Хлеб и выпечка","Булочка сдобная",20,"г",""],
+// Мучные
+["Мучные изделия","Тесто слоёное",35,"г",""],
+["Мучные изделия","Тесто дрожжевое",25,"г",""],
+["Мучные изделия","Блин",30,"г","1 штука"],
+["Мучные изделия","Блинчики с творогом",50,"г","1 штука"],
+["Мучные изделия","Блинчики с мясом",50,"г","1 штука"],
+["Мучные изделия","Вареники с творогом",50,"г",""],
+["Мучные изделия","Пельмени с мясом",50,"г",""],
+["Мучные изделия","Сырники",50,"г",""],
+["Мучные изделия","Вафли маленькие",17,"г","1,5 штуки"],
+["Мучные изделия","Мука",15,"г","1 ст. ложка с горкой"],
+["Мучные изделия","Пряник",40,"г","½ штуки"],
+["Мучные изделия","Печенье песочное",15,"г","2 штуки"],
+["Мучные изделия","Макароны сухие",15,"г","1–2 ст. ложки"],
+["Мучные изделия","Макароны варёные",50,"г","2–4 ст. ложки"],
+// Крупы
+["Крупы и злаки","Крупа сухая (любая)",15,"г","1 ст. ложка"],
+["Крупы и злаки","Каша варёная",50,"г","2 ст. ложки с горкой"],
+["Крупы и злаки","Кукуруза средняя",100,"г","½ початка"],
+["Крупы и злаки","Кукуруза консервированная",60,"г","3 ст. ложки"],
+["Крупы и злаки","Кукурузные хлопья",15,"г","4 ст. ложки"],
+["Крупы и злаки","Попкорн",15,"г","10 ст. ложек"],
+["Крупы и злаки","Овсяные хлопья",20,"г","2 ст. ложки"],
+["Крупы и злаки","Отруби пшеничные",50,"г","12 ст. ложек"],
+// Молочные
+["Молочные продукты","Молоко",200,"мл","1 стакан"],
+["Молочные продукты","Молоко топлёное",200,"мл","1 стакан"],
+["Молочные продукты","Кефир",250,"мл","1 стакан"],
+["Молочные продукты","Сливки",200,"мл","1 стакан"],
+["Молочные продукты","Пахта",300,"мл","1,5 стакана"],
+["Молочные продукты","Простокваша",200,"мл","1 стакан"],
+["Молочные продукты","Ряженка",200,"мл","1 стакан"],
+["Молочные продукты","Ацидофилин сладкий",200,"мл","1 стакан"],
+["Молочные продукты","Йогурт натуральный",200,"мл","1 стакан"],
+["Молочные продукты","Йогурт фруктовый",75,"г",""],
+["Молочные продукты","Мороженое молочное (без глазури)",65,"г",""],
+["Молочные продукты","Мороженое сливочное (глазурь, вафли)",50,"г",""],
+["Молочные продукты","Сырок глазированный средний сладкий",75,"г","1 штука"],
+["Молочные продукты","Творожная масса сладкая (без глазури, изюма)",100,"г",""],
+["Молочные продукты","Творожная масса сладкая с изюмом",35,"г",""],
+["Молочные продукты","Сгущённое молоко несахарное",130,"г","⅓ банки"],
+["Молочные продукты","Молоко сухое",35,"г","1 ст. ложка"],
+// Овощи
+["Овощи, бобовые","Картофель (сырой / варёный) средний",75,"г","1 штука"],
+["Овощи, бобовые","Картофельное пюре",90,"г","2 ст. ложки"],
+["Овощи, бобовые","Картофель жареный",35,"г","2 ст. ложки"],
+["Овощи, бобовые","Картофель фри",35,"г","12 ломтиков"],
+["Овощи, бобовые","Драники (картофельные оладьи)",60,"г",""],
+["Овощи, бобовые","Чипсы",25,"г","2 ст. ложки"],
+["Овощи, бобовые","Морковь средняя",200,"г","3 штуки"],
+["Овощи, бобовые","Свёкла средняя",150,"г","1 штука"],
+["Овощи, бобовые","Фасоль сухая",20,"г","1 ст. ложка"],
+["Овощи, бобовые","Фасоль варёная",50,"г","3 ст. ложки"],
+["Овощи, бобовые","Горох консервированный",100,"г","6 ст. ложек"],
+["Овощи, бобовые","Горох свежий",100,"г","7 ст. ложек"],
+["Овощи, бобовые","Чечевица варёная",50,"г","3 ст. ложки"],
+["Овощи, бобовые","Тыква",200,"г",""],
+["Овощи, бобовые","Топинамбур",70,"г",""],
+["Овощи, бобовые","Авокадо",200,"г","1 штука"],
+["Овощи, бобовые","Кетчуп",40,"г","3 ст. ложки"],
+// Фрукты
+["Фрукты","Абрикосы",110,"г","2–3 штуки"],
+["Фрукты","Айва крупная",140,"г","1 штука"],
+["Фрукты","Ананас (поперечный срез)",140,"г","1 кусок"],
+["Фрукты","Арбуз",270,"г","1 кусок"],
+["Фрукты","Апельсин средний",150,"г","1 штука"],
+["Фрукты","Банан средний",70,"г","½ штуки"],
+["Фрукты","Гранат средний",170,"г","1 штука"],
+["Фрукты","Грейпфрут крупный",170,"г","½ штуки"],
+["Фрукты","Груша маленькая",90,"г","1 штука"],
+["Фрукты","Дыня",100,"г","1 кусок"],
+["Фрукты","Инжир",80,"г","1 штука"],
+["Фрукты","Киви крупный",110,"г","1 штука"],
+["Фрукты","Лимон",270,"г","3 штуки"],
+["Фрукты","Манго маленькое",110,"г","1 штука"],
+["Фрукты","Мандарины средние",150,"г","2–3 штуки"],
+["Фрукты","Нектарин средний",120,"г","1 штука"],
+["Фрукты","Персик средний",120,"г","1 штука"],
+["Фрукты","Папайя",140,"г","½ штуки"],
+["Фрукты","Хурма средняя",70,"г","½ штуки"],
+["Фрукты","Яблоко маленькое",90,"г","1 штука"],
+// Ягоды
+["Ягоды","Алыча",140,"г","4 штуки"],
+["Ягоды","Брусника",140,"г","7 ст. ложек"],
+["Ягоды","Виноград мелкий",70,"г","12 штук"],
+["Ягоды","Вишня",90,"г","15 штук"],
+["Ягоды","Ежевика",140,"г","8 ст. ложек"],
+["Ягоды","Земляника / клубника",160,"г","10 средних ягод"],
+["Ягоды","Клюква",120,"г","1 стакан"],
+["Ягоды","Крыжовник",120,"г","6 ст. ложек"],
+["Ягоды","Малина",160,"г","8 ст. ложек"],
+["Ягоды","Слива мелкая",90,"г","3–4 штуки"],
+["Ягоды","Смородина чёрная",120,"г","7 ст. ложек"],
+["Ягоды","Черешня",100,"г","10 штук"],
+["Ягоды","Черника",90,"г","7 ст. ложек"],
+["Ягоды","Шиповник",60,"г","3 ст. ложки"],
+// Сухофрукты
+["Сухофрукты","Банан сушёный",15,"г","1 штука"],
+["Сухофрукты","Изюм",15,"г","10 штук"],
+["Сухофрукты","Инжир сушёный",15,"г","1 штука"],
+["Сухофрукты","Курага",15,"г","3 штуки"],
+["Сухофрукты","Финики",15,"г","2 штуки"],
+["Сухофрукты","Чернослив",20,"г","3 штуки"],
+["Сухофрукты","Яблоки сушёные",20,"г","2 ст. ложки"],
+// Орехи
+["Орехи","Орехи (смесь)",60,"г",""],
+["Орехи","Грецкие орехи",50,"г","6 ст. ложек"],
+["Орехи","Арахис в шкурке",80,"г","40 штук"],
+["Орехи","Арахис очищенный",60,"г","¼ стакана"],
+["Орехи","Кедровые орехи",60,"г","¼ стакана"],
+["Орехи","Кешью",40,"г","2 ст. ложки"],
+["Орехи","Фисташки",60,"г","½ стакана"],
+["Орехи","Фундук",90,"г","½ стакана"],
+// Соки
+["Соки","Сок капустный",500,"мл","2,5 стакана"],
+["Соки","Сок морковный",125,"мл","⅔ стакана"],
+["Соки","Сок огуречный",500,"мл","2,5 стакана"],
+["Соки","Сок свекольный",125,"мл","⅔ стакана"],
+["Соки","Сок томатный",300,"мл","1,5 стакана"],
+["Соки","Сок апельсиновый",110,"мл","½ стакана"],
+["Соки","Сок виноградный",70,"мл","0,3 стакана"],
+["Соки","Сок вишнёвый",90,"мл","0,4 стакана"],
+["Соки","Сок грушевый",100,"мл","½ стакана"],
+["Соки","Сок грейпфрутовый",140,"мл","1,4 стакана"],
+["Соки","Сок красносмородиновый",80,"мл","0,4 стакана"],
+["Соки","Сок крыжовниковый",100,"мл","½ стакана"],
+["Соки","Сок клубничный",160,"мл","0,7 стакана"],
+["Соки","Сок малиновый",170,"мл","0,75 стакана"],
+["Соки","Сок сливовый",80,"мл","0,35 стакана"],
+["Соки","Сок яблочный",100,"мл","½ стакана"],
+// Напитки
+["Напитки","Квас",250,"мл","1 стакан"],
+["Напитки","Газировка сладкая",100,"мл","½ стакана"],
+["Напитки","Кисель",250,"мл","1 стакан"],
+["Напитки","Компот фруктовый",250,"мл","1 стакан"],
+["Напитки","Пиво светлое",300,"мл",""],
+["Напитки","Пиво безалкогольное",200,"мл",""],
+// Сладости
+["Сладости","Сахар-песок",10,"г","2 чайные ложки"],
+["Сладости","Сахар кусковой",10,"г","2 кусочка"],
+["Сладости","Фруктоза",12,"г","1 ст. ложка"],
+["Сладости","Шоколад обычный",20,"г",""],
+["Сладости","Шоколад без сахара",30,"г",""],
+["Сладости","Мёд",12,"г",""],
+["Сладости","Варенье / джем сахарный",10,"г","½ ст. ложки"],
+["Сладости","Конфета шоколадная",15,"г","1 штука"],
+["Сладости","Пудинг",125,"г",""],
+["Сладости","Зефир / пастила",20,"г",""]
+];
+
+/* ===== УТИЛИТЫ ===== */
+function $(s,r){return (r||document).querySelector(s)}
+function norm(s){return String(s).toLowerCase().replace(/ё/g,"е")}
+function num(v){
+  if(v==null) return NaN;
+  v=String(v).trim();
+  if(v==="") return NaN;
+  if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(v)) return NaN;
+  return Number(v.replace(",","."));
+}
+function fmt(n,d){
+  d = d==null?2:d;
+  var s = (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);
+  if(s.indexOf(".")>-1) s = s.replace(/\.?0+$/,"");
+  return s.replace(".",",");
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var store = {
+  get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+
+var DEFAULT_DB = JSON.stringify(D);
+function saveDB(){store.set("xe_db", JSON.stringify(D))}
+function validDB(a){
+  if(!Array.isArray(a) || !a.length) return false;
+  return a.every(function(it){return Array.isArray(it) && it.length>=4 && typeof it[0]==="string" && typeof it[1]==="string" && it[1].trim()!=="" && typeof it[2]==="number" && it[2]>0 && (it[3]==="г"||it[3]==="мл")});
+}
+function setDB(a){
+  D.length = 0;
+  a.forEach(function(it){D.push([String(it[0]),String(it[1]),Number(it[2]),String(it[3]),it[4]==null?"":String(it[4])])});
+}
+(function(){
+  try{var raw=store.get("xe_db"); if(raw){var a=JSON.parse(raw); if(validDB(a)) setDB(a);}}catch(e){}
+})();
+
+/* ===== КОЭФФИЦИЕНТЫ ===== */
+/* B,L,D — ХФ; X — г углеводов в 1 ХЕ; T — целевой сахар; A — Апидра/сут; Z — Лантус/сут; fM,fD,fE,fN — ФЧИ вручную по периодам */
+var coef = {B:"",L:"",D:"",X:"10",H:"4",T:"",A:"",Z:"",fM:"",fD:"",fE:"",fN:""};
+(function load(){
+  try{
+    var raw = store.get("xe_coef4");
+    if(raw){var o=JSON.parse(raw); for(var k in coef) if(o[k]!=null) coef[k]=String(o[k]);}
+    else{
+      var r3 = store.get("xe_coef3");
+      if(r3){
+        var q = JSON.parse(r3);
+        ["B","L","D","X","T"].forEach(function(k){ if(q[k]!=null && String(q[k])!=="") coef[k]=String(q[k]); });
+        if(q.K!=null && String(q.K)!=="") ["fM","fD","fE","fN"].forEach(function(k){coef[k]=String(q.K)});
+      }
+    }
+  }catch(e){}
+})();
+
+function makeEditor(keys, ids, btn, check){
+  var M = {}; keys.forEach(function(k,i){M[k]=$("#"+ids[i])});
+  var e = {};
+  e.show = function(){ keys.forEach(function(k){M[k].value=coef[k]}); };
+  e.set = function(on){
+    keys.forEach(function(k){M[k].disabled=!on});
+    $(btn[0]).style.display = on?"none":"";
+    $(btn[1]).style.display = on?"":"none";
+    $(btn[2]).style.display = on?"":"none";
+    if(on) M[keys[0]].focus();
+  };
+  $(btn[0]).onclick = function(){e.set(true)};
+  $(btn[1]).onclick = function(){e.show();e.set(false)};
+  $(btn[2]).onclick = function(){
+    var bad = false;
+    keys.forEach(function(k){
+      var v = M[k].value.trim();
+      if(v!==""){var n=num(v); if(isNaN(n)||n<=0) bad=true;}
+    });
+    if(bad){alert("Проверьте значения: нужны положительные числа (можно с запятой), либо оставьте поле пустым.");return}
+    if(check && !check(M)) return;
+    keys.forEach(function(k){
+      var t = M[k].value.trim();
+      coef[k] = t==="" ? (k==="X"?"10":k==="H"?"4":"") : fmt(num(t),3);
+    });
+    store.set("xe_coef4", JSON.stringify(coef));
+    e.show(); e.set(false); onCoefChange();
+  };
+  return e;
+}
+var ED1 = makeEditor(["B","L","D","X"], ["ukB","ukL","ukD","gxe"], ["#btnEdit","#btnCancel","#btnSave"], function(M){
+  var hf = ["B","L","D"].some(function(q){var n=num(M[q].value);return !isNaN(n)&&n>5});
+  if(hf && !confirm("ХФ больше 5 ЕД/ХЕ — это необычно. Проверьте значение. Сохранить как есть?")) return false;
+  var gx = num(M.X.value);
+  if(!isNaN(gx) && (gx<5||gx>20) && !confirm("Г углеводов в 1 ХЕ обычно 10–12. Сохранить значение "+M.X.value+"?")) return false;
+  return true;
+});
+var ED2 = makeEditor(["A","Z","T","H","fM","fD","fE","fN"], ["tA","tZ","target","tH","pfM","pfD","pfE","pfN"], ["#btnEdit2","#btnCancel2","#btnSave2"], function(M){
+  var big = ["fM","fD","fE","fN"].some(function(q){var n=num(M[q].value);return !isNaN(n)&&n>20});
+  if(big && !confirm("ФЧИ больше 20 ммоль/л на 1 ед. — это необычно. Проверьте значение. Сохранить как есть?")) return false;
+  var dose = ["A","Z"].some(function(q){var n=num(M[q].value);return !isNaN(n)&&n>150});
+  if(dose && !confirm("Суточная доза больше 150 ед. — проверьте значение. Сохранить как есть?")) return false;
+  var hh = num(M.H.value);
+  if(!isNaN(hh) && (hh<2||hh>8) && !confirm("Действие инсулина "+M.H.value+" ч выходит за обычные рамки 2–8. Сохранить?")) return false;
+  var t = num(M.T.value);
+  if(!isNaN(t) && (t<4||t>12) && !confirm("Целевой сахар "+M.T.value+" ммоль/л выходит за обычные рамки 4–12. Сохранить?")) return false;
+  return true;
+});
+
+/* СДИ и ФЧИ */
+var PER = {M:"утро",D:"день",E:"вечер",N:"ночь"};
+function sdi(){
+  var a = num(coef.A), z = num(coef.Z);
+  return (isNaN(a)?0:a) + (isNaN(z)?0:z);
+}
+function fchiAuto(){
+  var a = num(coef.A);
+  if(isNaN(a) || a<=0) return NaN;
+  return 100 / sdi();
+}
+function fchi(p){
+  var m = num(coef["f"+p]);
+  if(!isNaN(m) && m>0) return {v:m, src:"задан вручную"};
+  var a = fchiAuto();
+  if(!isNaN(a)) return {v:a, src:"100 ÷ СДИ"};
+  return null;
+}
+function autoPeriod(){
+  var h = new Date().getHours();
+  return h>=5&&h<11 ? "M" : h>=11&&h<17 ? "D" : h>=17&&h<23 ? "E" : "N";
+}
+var per2 = autoPeriod();
+
+function updStates(){
+  var any1 = ["B","L","D"].some(function(k){return coef[k]!==""});
+  $("#coefState").textContent = any1 ? "заданы" : "не заданы";
+  var auto = fchiAuto();
+  var any2 = coef.T!=="" && (!isNaN(auto) || ["fM","fD","fE","fN"].some(function(k){return coef[k]!==""}));
+  $("#coefState2").textContent = any2 ? "заданы" : "не заданы";
+  var si = $("#sdiInfo");
+  var a = num(coef.A), z = num(coef.Z);
+  if(!isNaN(a) && a>0){
+    si.className = "sdi";
+    si.innerHTML = "СДИ = Апидра "+fmt(a,2)+" + Лантус "+fmt(isNaN(z)?0:z,2)+" = <b>"+fmt(sdi(),2)+" ед.</b> → ФЧИ = 100 ÷ "+fmt(sdi(),2)+" = <b>"+fmt(auto,2)+"</b> ммоль/л на 1 ед."+(isNaN(z)||z<=0?'<br><span class="hint">Лантус не указан — СДИ неполный, ФЧИ может быть завышен.</span>':"");
+  } else {
+    si.className = "sdi empty";
+    si.textContent = "Укажите суточные дозы Апидры и Лантуса — ФЧИ посчитается как 100 ÷ СДИ. Или впишите ФЧИ по периодам вручную.";
+  }
+  ["M","D","E","N"].forEach(function(p){ $("#pf"+p).placeholder = isNaN(auto) ? "—" : fmt(auto,2); });
+  [].forEach.call(document.querySelectorAll(".pchip"), function(c){c.classList.toggle("on", c.getAttribute("data-p")===per2)});
+}
+function onCoefChange(){ updStates(); renderJournal(); renderRef(); refreshRows(); }
+
+/* вкладки и период */
+$("#tabs").addEventListener("click", function(e){
+  var b = e.target.closest(".tabbtn"); if(!b) return;
+  var t = b.getAttribute("data-t");
+  [].forEach.call(document.querySelectorAll(".tabbtn"), function(x){x.classList.toggle("on", x===b)});
+  $("#tabFood").style.display = t==="food" ? "" : "none";
+  $("#tabCorr").style.display = t==="corr" ? "" : "none";
+  window.scrollTo(0,0);
+  if(t==="corr"){setNow(); renderJournal();}
+});
+$("#pchips").addEventListener("click", function(e){
+  var b = e.target.closest(".pchip"); if(!b) return;
+  per2 = b.getAttribute("data-p"); updStates(); corr();
+});
+
+/* ===== ЖУРНАЛ УКОЛОВ / АКТИВНЫЙ ИНСУЛИН ===== */
+var log = [];
+(function(){
+  try{
+    var a = JSON.parse(store.get("xe_log")||"[]"), now = Date.now();
+    if(Array.isArray(a)) log = a.filter(function(e){return e && typeof e.t==="number" && typeof e.u==="number" && e.u>0 && now-e.t < 864e5});
+  }catch(e){}
+})();
+function saveLog(){store.set("xe_log", JSON.stringify(log))}
+function dia(){var h=num(coef.H); return h>0?h:4}
+function iobOf(e,now){
+  var D = dia(), h = (now-e.t)/3600000;
+  if(h<0) h = 0;
+  if(h>=D) return 0;
+  return e.u*(1-h/D);
+}
+function iobTotal(){var n=Date.now(); return log.reduce(function(sum,e){return sum+iobOf(e,n)},0)}
+function p2(n){return (n<10?"0":"")+n}
+function hhmm(t){var d=new Date(t); return p2(d.getHours())+":"+p2(d.getMinutes())}
+function ago(ms){
+  var m = Math.max(0,Math.round(ms/60000));
+  return m<60 ? m+" мин назад" : Math.floor(m/60)+" ч "+p2(m%60)+" мин назад";
+}
+function setNow(){$("#dT").value = hhmm(Date.now())}
+function addDose(t,u){
+  log.push({t:t,u:u});
+  log.sort(function(a,b){return a.t-b.t});
+  var now = Date.now();
+  log = log.filter(function(e){return now-e.t < 864e5});
+  saveLog(); renderJournal(); insulin();
+}
+function renderJournal(){
+  var n = Date.now(), D = dia();
+  var act = log.filter(function(e){return n-e.t < D*3600000}).sort(function(a,b){return b.t-a.t});
+  var h = "";
+  if(act.length){
+    h = '<div class="res">';
+    act.forEach(function(e){
+      h += '<div class="r"><span>'+hhmm(e.t)+' · '+fmt(e.u,2)+' ед. <span class="hint">('+ago(n-e.t)+')</span></span><span>ещё <b>'+fmt(iobOf(e,n),2)+'</b><button data-del="'+e.t+'" aria-label="Удалить">×</button></span></div>';
+    });
+    h += '</div>';
+  } else {
+    h = '<div class="empty" style="margin-top:8px">Действующих уколов в журнале нет.</div>';
+  }
+  $("#jr").innerHTML = h;
+  var iob = iobTotal();
+  $("#iobBadge").textContent = iob>0.005 ? "активно "+fmt(iob,2)+" ед." : "нет активного";
+}
+$("#btnDose").onclick = function(){
+  var u = num($("#dU").value);
+  if(isNaN(u)||u<=0){alert("Введите дозу — положительное число.");return}
+  if(u>30 && !confirm("Доза "+fmt(u,2)+" ед. — больше обычной. Записать как есть?")) return;
+  var tv = $("#dT").value, t = Date.now();
+  if(/^\d\d:\d\d$/.test(tv)){
+    var d = new Date(); d.setHours(+tv.slice(0,2), +tv.slice(3,5), 0, 0);
+    t = d.getTime();
+    if(t > Date.now()+5*60000) t -= 864e5;
+  }
+  addDose(t,u); $("#dU").value = ""; setNow();
+};
+$("#jr").addEventListener("click", function(e){
+  var b = e.target.closest("[data-del]"); if(!b) return;
+  var t = Number(b.getAttribute("data-del"));
+  if(!confirm("Удалить этот укол из журнала?")) return;
+  log = log.filter(function(x){return x.t!==t});
+  saveLog(); renderJournal(); insulin();
+});
+function logBtn(u,label){
+  return u>0 ? '<div style="margin-top:8px"><button class="logbtn" data-u="'+u+'">'+label+' ≈ '+fmt(u,1)+' ед.</button></div>' : "";
+}
+function onLogBtn(e){
+  var b = e.target.closest(".logbtn"); if(!b) return;
+  var u = Number(b.getAttribute("data-u"));
+  if(confirm("Записать в журнал укол "+fmt(u,1)+" ед. (сейчас)? Записывайте только то, что реально введено.")) addDose(Date.now(),u);
+}
+$("#insOut").addEventListener("click", onLogBtn);
+$("#corrOut").addEventListener("click", onLogBtn);
+setInterval(function(){renderJournal(); insulin();}, 60000);
+
+/* ===== СТРОКИ ПРОДУКТОВ ===== */
+var BASE_G = 10; /* в базе 1 ХЕ = 10 г углеводов */
+function gxe(){var g=num(coef.X);return (isNaN(g)||g<=0)?BASE_G:g}
+function per(it){return it[2]*gxe()/BASE_G}
+function exTxt(x,d){var e=fmt(x,6);return e===fmt(x,d)?"":e}
+var N = 6;
+var rowsEl = $("#rows");
+var rows = [];
+function makeRow(i){
+  var el = document.createElement("div");
+  el.className = "row" + (i===0 ? "" : " hidden");
+  el.innerHTML =
+    '<div class="rownum">Продукт '+(i+1)+'</div>'+
+    '<div class="search"><input type="text" placeholder="Начните вводить название…" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">'+
+    '<button type="button" class="clear" aria-label="Очистить">×</button><div class="dd"></div></div>'+
+    '<div class="line2"><div class="wbox"><input class="w" type="text" inputmode="decimal" placeholder="0" disabled><span class="unit">г</span></div>'+
+    '<div class="xe">0 <small>ХЕ</small></div></div>'+
+    '<div class="per"></div>';
+  var r = {el:el, item:null, shown:(i===0),
+    q:$(".search input",el), box:$(".search",el), dd:$(".dd",el),
+    w:$(".w",el), unit:$(".unit",el), xe:$(".xe",el), per:$(".per",el), clr:$(".clear",el), xeVal:0};
+  r.filled = function(){return !!r.item && num(r.w.value)>0};
+
+  function perText(it){return "1 ХЕ = "+fmt(per(it),1)+" "+it[3]+((it[4]&&gxe()===BASE_G)?" ("+it[4]+")":"")}
+  r.updPer = function(){
+    if(!r.item) return;
+    var w = num(r.w.value);
+    r.per.textContent = perText(r.item)+(w>2000?" · проверьте вес: больше 2000":"");
+  };
+  function close(){r.dd.classList.remove("open")}
+  function render(){
+    var q = norm(r.q.value.trim());
+    r.box.classList.toggle("has", r.q.value.length>0);
+    if(!q){close();return}
+    var words = q.split(/\s+/);
+    var res = D.filter(function(it){
+      var n = norm(it[1]+" "+it[0]);
+      return words.every(function(w){return n.indexOf(w)>-1});
+    });
+    res.sort(function(a,b){
+      var A = norm(a[1]).indexOf(q)===0?0:1, B = norm(b[1]).indexOf(q)===0?0:1;
+      return A-B;
+    });
+    res = res.slice(0,30);
+    var h = "";
+    if(!res.length) h = '<div class="none">Ничего не найдено — используйте строку «Свой продукт» ниже</div>';
+    res.forEach(function(it){
+      h += '<div data-i="'+D.indexOf(it)+'">'+esc(it[1])+'<small>'+esc(it[0])+' · '+esc(perText(it))+'</small></div>';
+    });
+    r.dd.innerHTML = h;
+    r.dd.classList.add("open");
+  }
+  function choose(idx){
+    var it = D[idx]; r.item = it;
+    r.q.value = it[1];
+    r.box.classList.add("has");
+    r.unit.textContent = it[3];
+    r.w.disabled = false;
+    r.w.value = fmt(per(it),1);
+    r.per.textContent = perText(it);
+    close(); recalc();
+    r.w.focus(); r.w.select();
+  }
+  function reset(){
+    r.item=null; r.q.value=""; r.w.value=""; r.w.disabled=true;
+    r.unit.textContent="г"; r.per.textContent=""; r.box.classList.remove("has");
+    close(); recalc();
+  }
+  r.reset = reset;
+  r.sync = function(){
+    if(!r.item) return;
+    if(D.indexOf(r.item)<0){reset();return}
+    r.q.value = r.item[1]; r.unit.textContent = r.item[3]; r.updPer();
+  };
+  r.q.addEventListener("input", function(){
+    if(r.item && r.q.value!==r.item[1]){
+      r.item=null; r.w.value=""; r.w.disabled=true; r.per.textContent=""; recalc();
+    }
+    render();
+  });
+  r.q.addEventListener("focus", function(){ if(r.q.value && !r.item) render(); });
+  r.q.addEventListener("keydown", function(e){
+    if(e.key==="Enter"){
+      var f = $("[data-i]", r.dd);
+      if(f && !r.item){choose(+f.getAttribute("data-i"));e.preventDefault()} else {r.q.blur()}
+    }
+  });
+  r.dd.addEventListener("pointerdown", function(e){
+    var t = e.target.closest("[data-i]");
+    if(t){e.preventDefault(); choose(+t.getAttribute("data-i"))}
+  });
+  r.clr.addEventListener("click", reset);
+  r.w.addEventListener("input", recalc);
+  rowsEl.appendChild(el);
+  rows.push(r);
+}
+for(var i=0;i<N;i++) makeRow(i);
+
+/* 7-я строка: свой продукт (углеводы на 100 г + вес) */
+(function(){
+  var el = document.createElement("div");
+  el.className = "row custom";
+  el.innerHTML =
+    '<div class="rownum">Свой продукт <span class="tag">нет в списке</span></div>'+
+    '<input class="cn" type="text" placeholder="Название (по желанию)" autocomplete="off">'+
+    '<div class="line3"><div><label>Углеводов на 100 г</label><input class="c" type="text" inputmode="decimal" placeholder="0"></div>'+
+    '<div><label>Вес порции, г</label><input class="w" type="text" inputmode="decimal" placeholder="0"></div></div>'+
+    '<div class="line2"><div class="per"></div><div class="xe">0 <small>ХЕ</small></div></div>';
+  var r = {el:el, custom:true, c:$(".c",el), w:$(".w",el), xe:$(".xe",el), per:$(".per",el), xeVal:0};
+  r.calc = function(){
+    var c = num(r.c.value), w = num(r.w.value);
+    if(!isNaN(c) && c>100){r.per.textContent="Углеводов на 100 г не может быть больше 100";return 0}
+    if(!isNaN(c) && c>=0 && !isNaN(w) && w>0){
+      var carbs = c*w/100;
+      r.per.textContent = "углеводов в порции: "+fmt(carbs,1)+" г ÷ "+fmt(gxe(),1)+" г/ХЕ"+(w>2000?" · проверьте вес: больше 2000":"");
+      return carbs/gxe();
+    }
+    r.per.textContent = "";
+    return 0;
+  };
+  r.c.addEventListener("input", recalc);
+  r.w.addEventListener("input", recalc);
+  rowsEl.appendChild(el);
+  rows.push(r);
+})();
+
+function updateVis(){
+  for(var i=1;i<N;i++){
+    var r = rows[i];
+    if(!r.shown && rows[i-1].filled()) r.shown = true;
+    r.el.classList.toggle("hidden", !r.shown);
+  }
+}
+function refreshRows(){rows.forEach(function(r){if(r.sync) r.sync()}); recalc()}
+document.addEventListener("pointerdown", function(e){
+  if(!e.target.closest(".search")) rows.forEach(function(r){if(r.dd) r.dd.classList.remove("open")});
+});
+
+/* ===== РАСЧЁТ ===== */
+var meal = "L";
+var totalEl = $("#total");
+var totalXE = 0;
+function recalc(){
+  var sum = 0;
+  $("#gxeNote").textContent = gxe()===BASE_G ? "" : "1 ХЕ = "+fmt(gxe(),1)+" г углеводов (в базе — "+BASE_G+" г): количество продукта на 1 ХЕ пересчитано.";
+  rows.forEach(function(r){
+    var x = 0;
+    if(r.calc) x = r.calc();
+    else if(r.item){
+      var w = num(r.w.value);
+      if(!isNaN(w) && w>0) x = w / per(r.item);
+      r.updPer();
+    }
+    r.xeVal = x; sum += x;
+    var ex = exTxt(x,1);
+    r.xe.innerHTML = fmt(x,1)+" <small>ХЕ</small>"+(ex?'<span class="ex">('+ex+')</span>':"");
+  });
+  updateVis();
+  totalXE = sum;
+  $("#totalVal").textContent = fmt(sum,1);
+  var te = exTxt(sum,1);
+  $("#totalEx").textContent = te ? "("+te+")" : "";
+  insulin();
+}
+$("#meals").addEventListener("click", function(e){
+  var b = e.target.closest(".chip"); if(!b) return;
+  meal = b.getAttribute("data-m");
+  [].forEach.call(document.querySelectorAll(".chip"), function(c){c.classList.toggle("on", c===b)});
+  insulin();
+});
+$("#cur").addEventListener("input", function(){ $("#cur2").value = this.value; insulin(); });
+$("#cur2").addEventListener("input", function(){ $("#cur").value = this.value; insulin(); });
+
+function round05(x){return Math.round(x*2+1e-9)/2}
+function exSpan(x,d){var e=exTxt(x,d);return e?' <span class="ex">('+e+')</span>':""}
+function sugarCheck(cur){
+  if(!isNaN(cur) && cur<3.9)
+    return '<div class="res"><div class="warn"><b>Сахар ниже 3,9 ммоль/л — это гипогликемия.</b> Доза инсулина не рассчитывается: сначала нужно купировать гипогликемию, затем повторно измерить сахар. Действуйте по рекомендациям врача.</div></div>';
+  if(!isNaN(cur) && cur>40)
+    return '<div class="res"><div class="warn">Сахар выше 40 ммоль/л — похоже на опечатку. Проверьте значение.</div></div>';
+  return "";
+}
+function insulin(){
+  corr();
+  var out = $("#insOut");
+  var bf = num(coef[meal]), cur = num($("#cur").value), tgt = num(coef.T);
+  var curRaw = $("#cur").value.trim();
+  var mealName = {B:"завтрак",L:"обед",D:"ужин"}[meal];
+  var sc = sugarCheck(cur);
+  if(sc){out.innerHTML = sc; return}
+  if(!(bf>0)){
+    out.innerHTML = '<div class="res empty">ХФ на '+mealName+' не задан — расчёт дозы не выполняется. Укажите его в блоке «Коэффициенты на еду» (кнопка «Изменить»).</div>';
+    return;
+  }
+  var bolus = totalXE * bf;
+  var h = '<div class="res">';
+  if(curRaw!=="" && isNaN(cur)) h += '<div class="warn">Не удалось прочитать значение сахара: введите число, например 8,5.</div>';
+  h += '<div class="r"><span>'+fmt(totalXE,3)+' ХЕ × '+fmt(bf,3)+' ЕД/ХЕ (ХФ, '+mealName+')</span><b>'+fmt(bolus,2)+' ед.</b></div>';
+  h += '<div class="r big"><span>Доза на еду</span><b>'+fmt(bolus,2)+' ед.'+exSpan(bolus,2)+'</b></div>';
+  h += '<div class="r"><span>Округлённо до 0,5 ед.</span><b>≈ '+fmt(round05(bolus),1)+' ед.</b></div>';
+  h += logBtn(round05(bolus),"Записать укол");
+  var iob0 = iobTotal();
+  if(iob0>0.005) h += '<div class="hint" style="margin-top:6px">Активный инсулин по журналу: '+fmt(iob0,2)+' ед. На еду он не вычитается; при коррекции учитывается (вкладка «Коррекция»).</div>';
+  if(!isNaN(cur) && !isNaN(tgt) && cur>tgt) h += '<div class="hint" style="margin-top:6px">Сахар выше целевого — расчёт коррекции смотрите на вкладке «Коррекция».</div>';
+  h += '</div>';
+  out.innerHTML = h;
+}
+
+function corr(){
+  var out = $("#corrOut");
+  var curRaw = $("#cur2").value.trim(), cur = num(curRaw), tgt = num(coef.T);
+  var sc = sugarCheck(cur);
+  if(sc){out.innerHTML = sc; return}
+  if(curRaw===""){out.innerHTML = '<div class="res empty">Введите текущий сахар.</div>'; return}
+  if(isNaN(cur)){out.innerHTML = '<div class="res"><div class="warn">Не удалось прочитать значение сахара: введите число, например 12,4.</div></div>'; return}
+  var f = fchi(per2);
+  if(!f){out.innerHTML = '<div class="res empty">ФЧИ не задан. Укажите суточные дозы Апидры и Лантуса (ФЧИ = 100 ÷ СДИ) или впишите ФЧИ вручную — кнопка «Изменить» выше.</div>'; return}
+  if(isNaN(tgt)){out.innerHTML = '<div class="res empty">Целевой сахар не задан. Укажите его в блоке «Данные для коррекции» (кнопка «Изменить»).</div>'; return}
+  var raw = (cur - tgt) / f.v, iob = iobTotal(), hasI = iob>0.005;
+  var d = raw - iob, pred = cur - iob*f.v;
+  var h = '<div class="res">';
+  h += '<div class="r"><span>ФЧИ, '+PER[per2]+' ('+f.src+')</span><b>'+fmt(f.v,2)+'</b></div>';
+  if(hasI) h += '<div class="r"><span>Активный инсулин (по журналу)</span><b>'+fmt(iob,2)+' ед.</b></div>';
+  h += '<div class="r"><span>('+fmt(cur,1)+' − '+fmt(tgt,1)+') ÷ '+fmt(f.v,3)+'</span><b>'+fmt(raw,2)+' ед.</b></div>';
+  if(hasI && raw>0) h += '<div class="r"><span>минус активный инсулин</span><b>'+fmt(raw,2)+' − '+fmt(iob,2)+' = '+fmt(d,2)+' ед.</b></div>';
+  if(d>0.005){
+    h += '<div class="r big"><span>Доза на коррекцию</span><b>'+fmt(d,2)+' ед.'+exSpan(d,2)+'</b></div>';
+    h += '<div class="r"><span>Округлённо до 0,5 ед.</span><b>≈ '+fmt(round05(d),1)+' ед.</b></div>';
+    h += logBtn(round05(d),"Записать укол коррекции");
+    var bf = num(coef[meal]);
+    if(totalXE>0 && bf>0){
+      var tot = totalXE*bf + d;
+      h += '<div class="r"><span>Если колоть вместе с едой ('+fmt(totalXE,2)+' ХЕ × '+fmt(bf,2)+' = '+fmt(totalXE*bf,2)+' ед. + коррекция)</span><b>'+fmt(tot,2)+' ед. ≈ '+fmt(round05(tot),1)+'</b></div>';
+      h += logBtn(round05(tot),"Записать общий укол");
+    }
+  } else if(raw>0){
+    h += '<div class="hint" style="margin-top:6px">Расчётная коррекция ('+fmt(raw,2)+' ед.) уже покрыта активным инсулином — новая доза на коррекцию не нужна.</div>';
+  } else {
+    h += '<div class="hint" style="margin-top:6px">Сахар не выше целевого — коррекция не нужна. Отрицательное значение в дозу на еду автоматически не вычитается: если нужно снизить дозу, обсудите это с врачом.</div>';
+  }
+  if(hasI){
+    h += '<div class="r"><span>Ожидаемый сахар от уже введённого инсулина (без еды, оценка)</span><b>≈ '+fmt(pred,1)+'</b></div>';
+    if(pred<4) h += '<div class="warn">Активный инсулин может снизить сахар примерно до '+fmt(Math.max(pred,0),1)+' ммоль/л — это ниже 4. Дополнительный инсулин сейчас не нужен; обсудите с врачом, как действовать (например, нужны ли дополнительные углеводы), и чаще измеряйте сахар.</div>';
+  }
+  if(cur>=14) h += '<div class="warn">Сахар высокий: обычно при значениях выше 14 ммоль/л рекомендуют проверить кетоны. Уточните порог и порядок действий у своего эндокринолога.</div>';
+  h += '</div>';
+  out.innerHTML = h;
+}
+
+/* ===== СПРАВОЧНИК / РЕДАКТИРОВАНИЕ БАЗЫ ===== */
+var dbEdit = false, openCats = {};
+function renderRef(){
+  [].forEach.call(document.querySelectorAll("#ref details"), function(d){openCats[d.getAttribute("data-c")] = d.open});
+  var cats = [], map = {};
+  D.forEach(function(it){ if(!map[it[0]]){map[it[0]]=[];cats.push(it[0])} map[it[0]].push(it); });
+  var h = "";
+  cats.forEach(function(c){
+    h += '<details data-c="'+esc(c)+'"'+(openCats[c]?' open':'')+'><summary>'+esc(c)+' <span style="color:var(--muted);font-weight:400">'+map[c].length+'</span></summary><table><tr><th>Продукт</th><th>1 ХЕ =</th>'+(dbEdit?'<th></th>':'')+'</tr>';
+    map[c].forEach(function(it){
+      h += '<tr><td>'+esc(it[1])+(it[4]?'<small>'+esc(it[4])+'</small>':'')+'</td><td><b>'+fmt(per(it),1)+'</b> '+it[3]+'</td>'+
+        (dbEdit?'<td class="act"><button data-act="edit" data-i="'+D.indexOf(it)+'" aria-label="Изменить">✎</button> <button data-act="del" data-i="'+D.indexOf(it)+'" aria-label="Удалить">🗑</button></td>':'')+'</tr>';
+    });
+    h += '</table></details>';
+  });
+  $("#ref").innerHTML = h;
+  var dl = ""; cats.forEach(function(c){dl += '<option value="'+esc(c)+'">'});
+  $("#catList").innerHTML = dl;
+}
+$("#btnDb").onclick = function(){
+  dbEdit = !dbEdit;
+  this.textContent = dbEdit ? "Готово" : "Править";
+  this.classList.toggle("primary", dbEdit);
+  $("#dbTools").style.display = dbEdit ? "flex" : "none";
+  renderRef();
+};
+var editIdx = -1;
+function openForm(idx){
+  editIdx = idx;
+  var it = idx>=0 ? D[idx] : ["","","","г",""];
+  $("#fTitle").textContent = idx>=0 ? "Изменить продукт" : "Новый продукт";
+  $("#fCat").value = it[0]; $("#fName").value = it[1];
+  $("#fG").value = it[2]===""?"":String(it[2]).replace(".",",");
+  $("#fU").value = it[3]; $("#fNote").value = it[4]||""; $("#fC").value = "";
+  $("#fHint").textContent = "В базе 1 ХЕ = "+BASE_G+" г углеводов (при другом значении в коэффициентах пересчёт автоматический). Формула: "+(BASE_G*100)+" ÷ углеводы на 100 г";
+  $("#ovl").classList.add("open");
+  setTimeout(function(){$(idx>=0?"#fG":"#fCat").focus()},50);
+}
+function closeForm(){$("#ovl").classList.remove("open")}
+$("#fC").addEventListener("input", function(){
+  var c = num(this.value);
+  if(!isNaN(c) && c>0) $("#fG").value = fmt(BASE_G*100/c,1);
+});
+$("#fCancel").onclick = closeForm;
+$("#ovl").addEventListener("pointerdown", function(e){if(e.target===this) closeForm()});
+$("#fSave").onclick = function(){
+  var cat = $("#fCat").value.trim(), name = $("#fName").value.trim(), g = num($("#fG").value);
+  if(!cat || !name){alert("Заполните категорию и название.");return}
+  if(isNaN(g) || g<=0){alert("Укажите, сколько продукта приходится на 1 ХЕ (число больше нуля) — или углеводы на 100 г.");return}
+  var rec = [cat, name, Math.round(g*10)/10, $("#fU").value, $("#fNote").value.trim()];
+  if(editIdx>=0){ for(var k=0;k<5;k++) D[editIdx][k]=rec[k]; }
+  else D.push(rec);
+  saveDB(); closeForm(); renderRef(); refreshRows();
+};
+$("#btnAdd").onclick = function(){openForm(-1)};
+$("#ref").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-act]"); if(!b) return;
+  var i = +b.getAttribute("data-i");
+  if(b.getAttribute("data-act")==="edit") openForm(i);
+  else if(confirm("Удалить «"+D[i][1]+"» из базы?")){ D.splice(i,1); saveDB(); renderRef(); refreshRows(); }
+});
+$("#btnRst").onclick = function(){
+  if(!confirm("Вернуть исходную таблицу? Все ваши изменения и добавленные продукты будут удалены.")) return;
+  setDB(JSON.parse(DEFAULT_DB)); saveDB(); renderRef(); refreshRows();
+};
+$("#btnExp").onclick = function(){
+  var blob = new Blob([JSON.stringify(D,null,1)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "xe-baza-produktov.json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href); a.remove()}, 500);
+};
+$("#btnImp").onclick = function(){$("#fileIn").click()};
+$("#fileIn").addEventListener("change", function(){
+  var f = this.files[0]; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try{
+      var a = JSON.parse(rd.result);
+      if(!validDB(a)) throw 0;
+      if(!confirm("Заменить текущую базу данными из файла ("+a.length+" продуктов)?")) return;
+      setDB(a); saveDB(); renderRef(); refreshRows();
+    }catch(e){alert("Не удалось прочитать файл: это не копия базы продуктов.")}
+  };
+  rd.readAsText(f); this.value = "";
+});
+renderRef();
+
+ED1.show(); ED2.show(); updStates(); setNow(); renderJournal(); recalc();
+})();
+</script>
+</body>
+</html>
